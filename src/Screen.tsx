@@ -57,7 +57,7 @@ const s = StyleSheet.create({
     padding: 22,
   },
   tile: { width: "20%", alignItems: "center", gap: 5, paddingVertical: 7 },
-  logo: { width: "76%", maxWidth: 68, aspectRatio: 1, borderRadius: 15 },
+  logo: { width: 54, height: 54, borderRadius: 15 },
   small: { height: 34, width: 34, borderRadius: 10 },
 });
 function Button({
@@ -130,6 +130,36 @@ function Step({
 function find(id: string) {
   return games.find((g) => g.id === id)!;
 }
+function GamePreview({ game }: { game: Game }) {
+  const size =
+    game.exampleLayout === "portrait"
+      ? { width: 176, height: 242 }
+      : { width: 248, height: 163 };
+  return (
+    <>
+      <Text style={s.title}>게임 화면 미리보기</Text>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={{ maxWidth: size.width + 48 }}
+        contentContainerStyle={{ gap: 12 }}
+        snapToInterval={size.width + 12}
+        decelerationRate="fast"
+      >
+        {game.examples.map((source, index) => (
+          <Image
+            key={index}
+            source={source}
+            accessibilityLabel={game.name + " 게임 화면 " + (index + 1)}
+            resizeMode="contain"
+            style={{ ...size, borderRadius: 16, backgroundColor: "#F6F7F8" }}
+          />
+        ))}
+      </ScrollView>
+    </>
+  );
+}
+
 export default function Screen({
   page,
 }: {
@@ -444,6 +474,7 @@ export default function Screen({
                 >
                   <Image
                     source={g.logo}
+                    resizeMode="contain"
                     style={[
                       s.logo,
                       g === game && { borderWidth: 3, borderColor: blue },
@@ -493,7 +524,7 @@ export default function Screen({
                     <Text style={s.title}>{game.name}</Text>
                     {badge(game)}
                     <Text style={{ color: blue, fontWeight: "700" }}>
-                      잔여 {left}건
+                      {hidden ? "등록" : "잔여"} {left}건
                     </Text>
                   </View>
                   <View
@@ -534,6 +565,7 @@ export default function Screen({
                     </Text>
                     <Text style={s.sub}>{game.inputGuide}</Text>
                   </View>
+                  <GamePreview key={game.id} game={game} />
                   <ScrollView
                     horizontal
                     showsHorizontalScrollIndicator={false}
@@ -705,12 +737,23 @@ export default function Screen({
                 {find(t.game).category === "hidden" && couponButtons(t.id)}
                 <View style={s.spread}>
                   <Text style={s.sub}>
-                    {t.paused
-                      ? "일시정지"
-                      : t.used === t.capacity
-                        ? "모집 완료"
-                        : "모집 중"}{" "}
-                    · {t.used}명 배정
+                    {find(t.game).category === "hidden"
+                      ? (t.paused
+                          ? "일시정지"
+                          : t.used === t.capacity
+                            ? "등록 완료"
+                            : "등록 중") +
+                        " · " +
+                        t.used +
+                        "회 조회"
+                      : (t.paused
+                          ? "일시정지"
+                          : t.used === t.capacity
+                            ? "모집 완료"
+                            : "모집 중") +
+                        " · " +
+                        t.used +
+                        "명 배정"}
                   </Text>
                   {find(t.game).category === "hidden" ? null : (
                     <Step

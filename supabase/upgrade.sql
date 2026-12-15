@@ -1,31 +1,37 @@
 begin;
+alter table public.invites add column if not exists seq bigserial not null;
+create index if not exists invites_queue_idx on public.invites(game,turn_at,seq);
+
+-- Only pre-coupon installations need the original constraint migration.
+do $$
+declare constraint_name text;
+begin
+ if exists (select from pg_constraint where conrelid='public.invites'::regclass and conname='invites_game_check') then
 alter table public.invites add column coupon boolean not null default false;
 alter table public.invites add column created_at timestamptz not null default clock_timestamp();
 alter table public.invites drop constraint invites_game_check;
 -- The old cross-column code check has a PostgreSQL-generated name.
-do $$
-declare constraint_name text;
-begin
  select conname into strict constraint_name from pg_constraint
  where conrelid='public.invites'::regclass and contype='c' and pg_get_constraintdef(oid) like '%length(code)%';
  execute format('alter table public.invites drop constraint %I',constraint_name);
-end $$;
 alter table public.invites add constraint valid_format check(length(code)<=1024 and code !~ '[[:space:]]' and
  ((game not in ('hearthstone','starrail') and code ~ '^#?[A-Za-z0-9]+(-[A-Za-z0-9]+)*$' and length(code)>=4)
  or (game in ('hearthstone','starrail','pokemongo','pikminbloom','monopolygo') and code ~ '^https://([a-zA-Z0-9-]+[.])+[a-zA-Z]{2,}([/?#].*)?$'))) not valid;
 alter table public.invites add constraint single_coupon check(not coupon or capacity=1);
+ end if;
+end $$;
 
-create function public.is_coupon(g text) returns boolean language sql immutable as $$
+create or replace function public.is_coupon(g text) returns boolean language sql immutable as $$
  select g in ('luckydefense','survivorio','clashroyale','genshin','cookierunk')
 $$;
-create function public.game_open(g text) returns boolean language sql stable as $$
+create or replace function public.game_open(g text) returns boolean language sql stable as $$
  select case g
  when 'efootball' then now()<='2027-02-04T23:59:59+09:00'::timestamptz
  when 'starrail' then now()<='2026-12-23T06:59:59+09:00'::timestamptz
  when 'mabinogim' then now()<='2026-12-16T23:59:59+09:00'::timestamptz
  else public.is_coupon(g) or g in ('pokemongo','pikminbloom','mhnow','monopolygo','hearthstone','hellosweet') end
 $$;
-create function public.reveal_coupon(i uuid) returns text language plpgsql security definer set search_path=public,pg_temp as $$
+create or replace function public.reveal_coupon(i uuid) returns text language plpgsql security definer set search_path=public,pg_temp as $$
 declare item invites;
 begin
  select * into item from invites where id=i and coupon for update;
@@ -54,7 +60,7 @@ declare target uuid;
 begin
  select id into target from invites i where game=g and game_open(g) and not is_coupon(g) and owner_id<>auth.uid() and not paused and not removed and used<capacity
  and not exists(select from claims where receiver=auth.uid() and invite_id=i.id)
- order by turn_at,id limit 1 for update skip locked;
+ order by turn_at, seq limit 1 for update skip locked;
  if target is null then raise exception '받을 수 있는 초대장이 없어요'; end if;
  insert into claims(invite_id) values(target);
  update invites set used=used+1,turn_at=clock_timestamp() where id=target;

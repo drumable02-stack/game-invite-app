@@ -11,6 +11,11 @@ export const games = [
     inputGuide: "친구 → 초대 → 리퍼럴 코드 입력",
     useCases: ["신규·복귀 조건을 확인해요", "친구 프로필에서 미션을 완료해요"],
     logo: require("../../assets/logos/pokemongo.png"),
+    exampleLayout: "portrait",
+    examples: [
+      require("../../assets/examples/pokemongo_1.png"),
+      require("../../assets/examples/pokemongo_2.png"),
+    ],
   },
   {
     id: "pikminbloom",
@@ -24,6 +29,11 @@ export const games = [
     inputGuide: "가입 시 초대 코드 입력",
     useCases: ["시작 전에 초대 코드를 준비해요", "월별 보상 횟수를 확인해요"],
     logo: require("../../assets/logos/pikminbloom.png"),
+    exampleLayout: "portrait",
+    examples: [
+      require("../../assets/examples/pikminbloom_1.png"),
+      require("../../assets/examples/pikminbloom_2.png"),
+    ],
   },
   {
     id: "mhnow",
@@ -40,6 +50,11 @@ export const games = [
       "헌터랭크 6을 달성하고 보상을 확인해요",
     ],
     logo: require("../../assets/logos/mhnow.png"),
+    exampleLayout: "portrait",
+    examples: [
+      require("../../assets/examples/mhnow_1.png"),
+      require("../../assets/examples/mhnow_2.png"),
+    ],
   },
   {
     id: "monopolygo",
@@ -56,6 +71,11 @@ export const games = [
       "친구 목록에서 진행도를 확인해요",
     ],
     logo: require("../../assets/logos/monopolygo.png"),
+    exampleLayout: "portrait",
+    examples: [
+      require("../../assets/examples/monopolygo_1.png"),
+      require("../../assets/examples/monopolygo_2.png"),
+    ],
   },
   {
     id: "hearthstone",
@@ -72,6 +92,11 @@ export const games = [
       "초대 조건을 달성하고 카드 팩을 열어요",
     ],
     logo: require("../../assets/logos/hearthstone.png"),
+    exampleLayout: "landscape",
+    examples: [
+      require("../../assets/examples/hearthstone_1.png"),
+      require("../../assets/examples/hearthstone_2.png"),
+    ],
   },
   {
     id: "hellosweet",
@@ -85,6 +110,11 @@ export const games = [
     inputGuide: "친구 초대 메뉴에서 코드 입력",
     useCases: ["친구 코드를 정확히 입력해요", "선물함과 남은 횟수를 확인해요"],
     logo: require("../../assets/logos/hellosweet.png"),
+    exampleLayout: "portrait",
+    examples: [
+      require("../../assets/examples/hellosweet_1.png"),
+      require("../../assets/examples/hellosweet_2.png"),
+    ],
   },
   {
     id: "efootball",
@@ -102,6 +132,11 @@ export const games = [
       "지정 경기를 마치고 미션을 확인해요",
     ],
     logo: require("../../assets/logos/efootball.png"),
+    exampleLayout: "landscape",
+    examples: [
+      require("../../assets/examples/efootball_1.png"),
+      require("../../assets/examples/efootball_2.png"),
+    ],
   },
   {
     id: "starrail",
@@ -119,6 +154,11 @@ export const games = [
       "접속 미션을 마치고 성옥을 받아요",
     ],
     logo: require("../../assets/logos/starrail.png"),
+    exampleLayout: "landscape",
+    examples: [
+      require("../../assets/examples/starrail_1.png"),
+      require("../../assets/examples/starrail_2.png"),
+    ],
   },
   {
     id: "mabinogim",
@@ -133,6 +173,11 @@ export const games = [
     inputGuide: "이벤트 → 친구 초대 → 코드 등록",
     useCases: ["신규 캐릭터로 참여해요", "목표 레벨 달성 후 상자를 확인해요"],
     logo: require("../../assets/logos/mabinogim.png"),
+    exampleLayout: "landscape",
+    examples: [
+      require("../../assets/examples/mabinogim_1.png"),
+      require("../../assets/examples/mabinogim_2.png"),
+    ],
   },
   {
     id: "luckydefense",
@@ -146,6 +191,11 @@ export const games = [
     inputGuide: "설정 → 쿠폰 입력",
     useCases: ["쿠폰 사용 기한을 확인해요", "보상 우편을 확인해요"],
     logo: require("../../assets/logos/luckydefense.png"),
+    exampleLayout: "portrait",
+    examples: [
+      require("../../assets/examples/luckydefense_1.png"),
+      require("../../assets/examples/luckydefense_2.png"),
+    ],
   },
   {
     id: "survivorio",
@@ -159,6 +209,11 @@ export const games = [
     inputGuide: "gift.survivorio.com 교환 페이지",
     useCases: ["플레이어 ID와 코드를 입력해요", "인증 후 우편함을 열어요"],
     logo: require("../../assets/logos/survivorio.png"),
+    exampleLayout: "portrait",
+    examples: [
+      require("../../assets/examples/survivorio_1.png"),
+      require("../../assets/examples/survivorio_2.png"),
+    ],
   },
   {
     id: "clashroyale",
@@ -175,6 +230,11 @@ export const games = [
       "클래시 로얄 계정을 확인하고 교환해요",
     ],
     logo: require("../../assets/logos/clashroyale.png"),
+    exampleLayout: "portrait",
+    examples: [
+      require("../../assets/examples/clashroyale_1.png"),
+      require("../../assets/examples/clashroyale_2.png"),
+    ],
   },
   {
     id: "genshin",
@@ -188,6 +248,11 @@ export const games = [
     inputGuide: "설정 → 계정 → 교환 코드",
     useCases: ["서버와 캐릭터를 확인해요", "기한 안에 교환하고 우편을 열어요"],
     logo: require("../../assets/logos/genshin.png"),
+    exampleLayout: "landscape",
+    examples: [
+      require("../../assets/examples/genshin_1.png"),
+      require("../../assets/examples/genshin_2.png"),
+    ],
   },
   {
     id: "cookierunk",
@@ -204,6 +269,11 @@ export const games = [
       "계정과 쿠폰을 입력한 뒤 게임을 다시 열어요",
     ],
     logo: require("../../assets/logos/cookierunk.png"),
+    exampleLayout: "landscape",
+    examples: [
+      require("../../assets/examples/cookierunk_1.png"),
+      require("../../assets/examples/cookierunk_2.png"),
+    ],
   },
 ] as const;
 export type Game = (typeof games)[number];

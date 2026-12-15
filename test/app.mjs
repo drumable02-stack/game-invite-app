@@ -61,6 +61,13 @@ create publication supabase_realtime;`);
   assert.ok((await run("select tick from inventory_clock"))[0].tick > 0);
   await run("select create_invite('mhnow','first',2)");
   await run("select create_invite('mhnow','second',1)");
+  // Force an exact tie with UUID ordering opposite to insertion order.
+  await run("reset role");
+  await run(`update public.invites set turn_at='2020-01-01T00:00:00Z',
+    id=case code when 'first' then 'ffffffff-ffff-ffff-ffff-ffffffffffff'::uuid
+    else '00000000-0000-0000-0000-000000000000'::uuid end
+    where game='mhnow' and code in ('first','second')`);
+  await run("set role authenticated");
   for (const [index, expected] of ["first", "second", "first"].entries()) {
     await user(5 + index);
     await run("select claim_invite('mhnow')");

@@ -1,12 +1,13 @@
 begin;
 create table public.invites(
+ seq bigserial not null,
  id uuid primary key default gen_random_uuid(), owner_id uuid not null default auth.uid(),
  game text not null, code text not null,
  capacity int not null check(capacity between 1 and 50),
  used int not null default 0 check(used between 0 and capacity),
  paused boolean not null default false, removed boolean not null default false,
  reports int not null default 0, turn_at timestamptz default clock_timestamp());
-create index on public.invites(game,turn_at);
+create index invites_queue_idx on public.invites(game,turn_at,seq);
 create table public.claims(
  receiver uuid default auth.uid(), invite_id uuid references public.invites,
  reported boolean not null default false, claimed_at timestamptz default now(), primary key(receiver,invite_id));
@@ -75,7 +76,7 @@ declare target uuid;
 begin
  select id into target from invites i where game=g and game_open(g) and not is_coupon(g) and owner_id<>auth.uid() and not paused and not removed and used<capacity
  and not exists(select from claims where receiver=auth.uid() and invite_id=i.id)
- order by turn_at,id limit 1 for update skip locked;
+ order by turn_at, seq limit 1 for update skip locked;
  if target is null then raise exception '받을 수 있는 초대장이 없어요'; end if;
  insert into claims(invite_id) values(target);
  update invites set used=used+1,turn_at=clock_timestamp() where id=target;
