@@ -1,4 +1,5 @@
-import { useState, useRef } from "react";
+import { deadline, afterReward } from "./rules";
+import { useEffect, useState, useRef } from "react";
 import {
   View,
   Text,
@@ -9,6 +10,7 @@ import {
   StyleSheet,
   Modal,
   ActivityIndicator,
+  AppState,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -135,9 +137,42 @@ export default function Screen({
 }) {
   const receive = page === "index",
     mine = page === "mine";
-  const store = useStore();
+  const raw = useStore();
   const scroll = useRef<ScrollView>(null);
-  const [game, select] = useState<Game>(games[0]);
+  const [now, tick] = useState(Date.now);
+  useEffect(() => {
+    const day = 86400000;
+    const midnight = now + day - ((now + 9 * 3600000) % day);
+    const next = Math.min(
+      midnight,
+      ...games
+        .map((g) =>
+          g.category === "event" ? Date.parse(g.expiresAt) + 1 : Infinity,
+        )
+        .filter((n) => n > now),
+    );
+    const timer = setTimeout(
+      () => tick(Date.now()),
+      Math.max(1, next - Date.now()),
+    );
+    const subscription = AppState.addEventListener("change", (status) => {
+      if (status === "active") tick(Date.now());
+    });
+    return () => {
+      clearTimeout(timer);
+      subscription.remove();
+    };
+  }, [now]);
+  const active = (t: { game: string }) =>
+    games.some((g) => g.id === t.game && deadline(g, now) !== "만료");
+  const store = {
+    ...raw,
+    mine: raw.mine.filter(active),
+    received: raw.received.filter(active),
+  };
+  const [filter, choose] = useState("all");
+  const [revealed, reveal] = useState("");
+  const [selected, select] = useState<Game>(games[0]);
   const [query, search] = useState(""),
     [code, input] = useState(""),
     [count, setCount] = useState(1);
@@ -171,58 +206,124 @@ export default function Screen({
     show(remove ? "delete" : "ad");
   }
   async function play() {
-    show("busy");
-    const result = await watch().catch(() => null);
-    if (result === null) {
-      show("demo");
-      return;
-    }
-    if (result) await execute(job.current);
-    else show("");
+    await execute(async () => {
+      const result = await afterReward(watch, job.current);
+      if (result !== true)
+        tell(
+          result === false
+            ? "광고를 끝까지 시청해 주세요"
+            : "광고를 불러올 수 없어요. Android 앱에서 다시 시도해 주세요.",
+        );
+    });
+  }
+  function couponButtons(id: string) {
+    return (
+      <View style={[s.row, { flexWrap: "wrap" }]}>
+        <Button
+          small
+          label="광고 보고 보기"
+          on={() =>
+            gate(async () => {
+              reveal(await store.reveal(id));
+            })
+          }
+        />
+        <Button
+          small
+          label="광고 보고 복사"
+          on={() =>
+            gate(async () => {
+              tell(
+                (await Clipboard.setStringAsync(await store.reveal(id)))
+                  ? "복사 완료"
+                  : "복사할 수 없어요",
+              );
+            })
+          }
+        />
+      </View>
+    );
+  }
+  function badge(g: Game) {
+    const label = deadline(g, now);
+    return label ? (
+      <Text
+        style={{
+          color: "#915800",
+          fontSize: 11,
+          fontWeight: "700",
+          backgroundColor: "#FFF0BE",
+          paddingHorizontal: 6,
+          paddingVertical: 3,
+          borderRadius: 8,
+        }}
+      >
+        {label}
+      </Text>
+    ) : null;
   }
   const normalize = (v: string) => v.toLowerCase().replace(/\s/g, "");
-  const list = games.filter((g) =>
-    normalize(g.name + g.short).includes(normalize(query)),
+  const list = games.filter(
+    (g) =>
+      deadline(g, now) !== "만료" &&
+      (filter === "all" || filter === g.category) &&
+      normalize(g.name + g.short).includes(normalize(query)),
   );
+  const game = list.find((g) => g === selected) ?? list[0] ?? games[0];
+  useEffect(() => {
+    input("");
+    setCount(1);
+  }, [game.id]);
+  const hidden = game.category === "hidden";
+  const coupons = store.coupons.filter((t) => t.game === game.id);
   const left = store.counts[game.id] || 0;
   const latest = store.received.find((t) => t.game === game.id);
   function ticket(t: typeof latest) {
     if (!t) return null;
+    const locked = find(t.game).category === "hidden";
     return (
       <View style={s.card}>
         <View style={s.row}>
           <Image style={s.small} source={find(t.game).logo} />
           <Text style={s.title}>{find(t.game).name}</Text>
         </View>
-        <Text
-          selectable
-          style={{ color: ink, fontSize: 17, fontWeight: "600" }}
-        >
-          {t.code}
-        </Text>
+        {locked ? (
+          couponButtons(t.id)
+        ) : (
+          <Text
+            selectable
+            style={{ color: ink, fontSize: 17, fontWeight: "600" }}
+          >
+            {t.code}
+          </Text>
+        )}
         <View style={s.spread}>
-          <Button
-            small
-            label="복사하기"
-            on={async () => {
-              try {
-                tell(
-                  (await Clipboard.setStringAsync(t.code))
-                    ? "복사 완료"
-                    : "복사할 수 없어요",
-                );
-              } catch {
-                tell("복사할 수 없어요");
+          {!locked && (
+            <Button
+              small
+              label="광고 보고 복사"
+              on={() =>
+                gate(async () => {
+                  try {
+                    tell(
+                      (await Clipboard.setStringAsync(t.code))
+                        ? "복사 완료"
+                        : "복사할 수 없어요",
+                    );
+                  } catch {
+                    tell("복사할 수 없어요");
+                  }
+                })
               }
-            }}
-          />
+            />
+          )}
           <Button
             small
             danger
             label={t.reported ? "신고 완료" : "신고하기"}
             disabled={t.reported}
             on={() =>
-              execute(async () => {
+              gate(async () => {
                 await store.run("report_invite", { i: t.id });
                 tell("신고를 접수했어요");
               })
@@ -295,6 +396,39 @@ export default function Screen({
                 )}
               </View>
             )}
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: 6 }}
+            >
+              {["all", "always", "event", "hidden"].map((key, i) => (
+                <Pressable
+                  key={key}
+                  accessibilityState={{ selected: key === filter }}
+                  onPress={() => {
+                    choose(key);
+                    input("");
+                    search("");
+                    setCount(1);
+                  }}
+                  style={{
+                    padding: 10,
+                    borderRadius: 18,
+                    backgroundColor: key === filter ? blue : "white",
+                  }}
+                >
+                  <Text
+                    style={{
+                      color: key === filter ? "white" : ink,
+                      fontSize: 13,
+                      fontWeight: "600",
+                    }}
+                  >
+                    {["전체", "🟢 상시 초대", "🟡 이벤트", "🎁 히든코드"][i]}
+                  </Text>
+                </Pressable>
+              ))}
+            </ScrollView>
             <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
               {list.map((g) => (
                 <Pressable
@@ -327,6 +461,7 @@ export default function Screen({
                   >
                     {g.short}
                   </Text>
+                  {badge(g)}
                 </Pressable>
               ))}
               <Pressable style={s.tile} onPress={() => show("suggest")}>
@@ -349,11 +484,14 @@ export default function Screen({
                 </Text>
               </Pressable>
             </View>
-            {receive ? (
+            {!list.length ? (
+              <Text style={s.sub}>표시할 게임이 없어요.</Text>
+            ) : receive ? (
               <>
                 <View style={s.card}>
                   <View style={s.spread}>
                     <Text style={s.title}>{game.name}</Text>
+                    {badge(game)}
                     <Text style={{ color: blue, fontWeight: "700" }}>
                       잔여 {left}건
                     </Text>
@@ -372,7 +510,13 @@ export default function Screen({
                     {[game.myReward, game.friendReward].map((v, i) => (
                       <View key={i} style={{ flex: 1, gap: 4 }}>
                         <Text style={s.sub}>
-                          {i ? "받는 보상" : "주는 보상"}
+                          {hidden
+                            ? i
+                              ? "보상"
+                              : "쿠폰 종류"
+                            : i
+                              ? "친구 보상"
+                              : "내 보상"}
                         </Text>
                         <Text
                           style={{ color: i ? blue : ink, fontWeight: "700" }}
@@ -419,38 +563,62 @@ export default function Screen({
                     보상과 메뉴는 이벤트 기간과 참여 조건에 따라 달라질 수
                     있어요.
                   </Text>
-                  <Button
-                    disabled={!left}
-                    label={
-                      left
-                        ? "광고 보고 " +
-                          (game.codeType === "link"
-                            ? "링크"
-                            : game.codeType === "both"
-                              ? "코드/링크"
-                              : "코드") +
-                          " 받기"
-                        : "대기 중인 초대장이 없어요"
-                    }
-                    on={() =>
-                      gate(async () => {
-                        await store.run("claim_invite", { g: game.id });
-                        tell("초대장을 받았어요");
-                        setTimeout(
-                          () => scroll.current?.scrollToEnd({ animated: true }),
-                          150,
-                        );
-                      })
-                    }
-                  />
+                  {hidden ? (
+                    <>
+                      <Text style={s.title}>최신 히든코드</Text>
+                      <Text style={s.sub}>
+                        보기 또는 복사 시 1회 배정돼요. 받은 코드는 내
+                        초대장에서 다시 확인할 수 있어요.
+                      </Text>
+                      {!coupons.length && (
+                        <Text style={s.sub}>등록된 코드가 없어요.</Text>
+                      )}
+                      {coupons.map((c, index) => (
+                        <View key={c.id} style={{ gap: 8 }}>
+                          <Text style={s.sub}>
+                            🔒 #{coupons.length - index} ·{" "}
+                            {new Date(c.date).toLocaleDateString()} 등록
+                          </Text>
+                          {couponButtons(c.id)}
+                        </View>
+                      ))}
+                    </>
+                  ) : (
+                    <Button
+                      disabled={!left}
+                      label={
+                        left
+                          ? "광고 보고 " +
+                            (game.codeType === "link"
+                              ? "링크"
+                              : game.codeType === "both"
+                                ? "코드/링크"
+                                : "코드") +
+                            " 받기"
+                          : "대기 중인 초대장이 없어요"
+                      }
+                      on={() =>
+                        gate(async () => {
+                          await store.run("claim_invite", { g: game.id });
+                          tell("초대장을 받았어요");
+                          setTimeout(
+                            () =>
+                              scroll.current?.scrollToEnd({ animated: true }),
+                            150,
+                          );
+                        })
+                      }
+                    />
+                  )}
                 </View>
                 {ticket(latest)}
               </>
             ) : (
               <View style={s.card}>
                 <Text style={s.title}>{game.name}</Text>
+                {badge(game)}
                 <Text style={s.sub}>
-                  초대{" "}
+                  {hidden ? "히든코드 제보 · 1회성 " : "초대 "}
                   {game.codeType === "link"
                     ? "링크"
                     : game.codeType === "both"
@@ -477,19 +645,25 @@ export default function Screen({
                     를 입력해 주세요.
                   </Text>
                 )}
-                <View style={s.spread}>
-                  <Text style={s.sub}>모집 인원 (1~50명)</Text>
-                  <Step value={count} change={setCount} />
-                </View>
+                {!hidden && (
+                  <View style={s.spread}>
+                    <Text style={s.sub}>모집 인원 (1~50명)</Text>
+                    <Step value={count} change={setCount} />
+                  </View>
+                )}
                 <Button
-                  label="광고 보고 초대장 등록"
+                  label={
+                    hidden
+                      ? "광고 보고 히든코드 제보·등록"
+                      : "광고 보고 초대장 등록"
+                  }
                   disabled={!ok || store.mode === "loading"}
                   on={() =>
                     gate(async () => {
                       await store.run("create_invite", {
                         g: game.id,
                         c: code,
-                        n: count,
+                        n: hidden ? 1 : count,
                       });
                       input("");
                       setCount(1);
@@ -519,11 +693,16 @@ export default function Screen({
                   <Image style={s.small} source={find(t.game).logo} />
                   <View style={{ flex: 1 }}>
                     <Text style={s.title}>{find(t.game).name}</Text>
-                    <Text selectable numberOfLines={1} style={s.sub}>
-                      {t.code}
-                    </Text>
+                    {find(t.game).category === "hidden" ? (
+                      <Text style={s.sub}>1회성 히든코드</Text>
+                    ) : (
+                      <Text selectable numberOfLines={1} style={s.sub}>
+                        {t.code}
+                      </Text>
+                    )}
                   </View>
                 </View>
+                {find(t.game).category === "hidden" && couponButtons(t.id)}
                 <View style={s.spread}>
                   <Text style={s.sub}>
                     {t.paused
@@ -533,13 +712,15 @@ export default function Screen({
                         : "모집 중"}{" "}
                     · {t.used}명 배정
                   </Text>
-                  <Step
-                    value={t.capacity}
-                    min={Math.max(1, t.used)}
-                    change={(n) =>
-                      gate(() => store.run("set_count", { i: t.id, n }))
-                    }
-                  />
+                  {find(t.game).category === "hidden" ? null : (
+                    <Step
+                      value={t.capacity}
+                      min={Math.max(1, t.used)}
+                      change={(n) =>
+                        gate(() => store.run("set_count", { i: t.id, n }))
+                      }
+                    />
+                  )}
                 </View>
                 <View style={s.spread}>
                   <Button
@@ -594,8 +775,8 @@ export default function Screen({
       )}
       <Modal
         transparent
-        visible={!!modal}
-        onRequestClose={() => modal !== "busy" && show("")}
+        visible={!!modal || !!revealed}
+        onRequestClose={() => modal !== "busy" && (reveal(""), show(""))}
       >
         <View style={s.shade}>
           <View
@@ -604,7 +785,13 @@ export default function Screen({
               { width: "100%", maxWidth: 420, alignSelf: "center" },
             ]}
           >
-            {modal === "busy" ? (
+            {revealed ? (
+              <>
+                <Text style={s.title}>히든코드</Text>
+                <Text style={s.title}>{revealed}</Text>
+                <Button label="닫기" on={() => reveal("")} />
+              </>
+            ) : modal === "busy" ? (
               <ActivityIndicator color={blue} />
             ) : (
               <>
@@ -630,7 +817,7 @@ export default function Screen({
                       label="제안 보내기"
                       disabled={!name.trim()}
                       on={() =>
-                        execute(async () => {
+                        gate(async () => {
                           await store.run("request_service", {
                             title: name.trim(),
                             note,
@@ -650,17 +837,6 @@ export default function Screen({
                   <>
                     <Text style={s.title}>초대장을 삭제할까요?</Text>
                     <Button danger label="삭제 확인" on={() => show("ad")} />
-                  </>
-                ) : modal === "demo" ? (
-                  <>
-                    <Text style={s.title}>테스트 광고</Text>
-                    <Text style={s.sub}>
-                      광고를 표시할 수 없어 모의 시청으로 진행해요.
-                    </Text>
-                    <Button
-                      label="테스트 시청 완료"
-                      on={() => execute(job.current)}
-                    />
                   </>
                 ) : (
                   <>

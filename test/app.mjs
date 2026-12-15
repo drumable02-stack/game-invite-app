@@ -32,22 +32,22 @@ create publication supabase_realtime;`);
   await run("set role authenticated");
   await user(1);
   await run("select request_service('test','memo')");
-  await assert.rejects(run("select create_invite('pubgm','abcd',51)"));
-  await run("select create_invite('pubgm','abcd',4)");
+  await assert.rejects(run("select create_invite('mhnow','abcd',51)"));
+  await run("select create_invite('mhnow','abcd',4)");
   const id = "'" + (await state()).mine[0].id + "'";
   await run("select toggle_pause(" + id + ")");
   assert.ok((await state()).mine[0].paused);
   await run("select toggle_pause(" + id + ")");
-  await assert.rejects(run("select claim_invite('pubgm')"));
+  await assert.rejects(run("select claim_invite('mhnow')"));
   await user(2);
   await run("select delete_invite(" + id + ")");
   await assert.rejects(run("select * from invites"));
   for (let n = 2; n <= 4; n++) {
     await user(n);
-    assert.equal((await state()).counts.pubgm, 6 - n);
-    await run("select claim_invite('pubgm')");
+    assert.equal((await state()).counts.mhnow, 6 - n);
+    await run("select claim_invite('mhnow')");
     assert.equal((await state()).received[0].code, "abcd");
-    await assert.rejects(run("select claim_invite('pubgm')"));
+    await assert.rejects(run("select claim_invite('mhnow')"));
     for (let k = 0; k < 2; k++) await run("select report_invite(" + id + ")");
   }
   await user(1);
@@ -59,16 +59,54 @@ create publication supabase_realtime;`);
   await run("select delete_invite(" + id + ")");
   assert.equal((await state()).mine.length, 0);
   assert.ok((await run("select tick from inventory_clock"))[0].tick > 0);
-  await run("select create_invite('pubgm','first',2)");
-  await run("select create_invite('pubgm','second',1)");
+  await run("select create_invite('mhnow','first',2)");
+  await run("select create_invite('mhnow','second',1)");
   for (const [index, expected] of ["first", "second", "first"].entries()) {
     await user(5 + index);
-    await run("select claim_invite('pubgm')");
+    await run("select claim_invite('mhnow')");
     assert.equal((await state()).received[0].code, expected);
   }
   await user(8);
-  await assert.rejects(run("select claim_invite('pubgm')"));
+  await assert.rejects(run("select claim_invite('mhnow')"));
+  await assert.rejects(run("select create_invite('genshin','GIFT999',2)"));
+  await run("select create_invite('genshin','GIFT999',1)");
+  assert.ok(!JSON.stringify(await state()).includes("GIFT999"));
+  await user(9);
+  const stock = await state();
+  assert.equal(stock.coupons.length, 1);
+  assert.ok(!JSON.stringify(stock).includes("GIFT999"));
+  await assert.rejects(run("select claim_invite('genshin')"));
+  const reveal = "select reveal_coupon('" + stock.coupons[0].id + "') c";
+  assert.equal((await run(reveal))[0].c, "GIFT999");
+  assert.equal((await run(reveal))[0].c, "GIFT999");
+  assert.ok(!JSON.stringify(await state()).includes("GIFT999"));
+  await user(1);
+  assert.equal((await state()).coupons.length, 0);
+  await assert.rejects(run(reveal));
   await run("reset role");
   assert.equal((await run("select * from service_requests")).length, 1);
   await db.close();
+});
+import { deadline, afterReward } from "../src/rules.ts";
+test("reward required even on cancellation, missing SDK or ad failure", async () => {
+  let count = 0;
+  const action = async () => {
+    count++;
+  };
+  for (const value of [false, null, undefined])
+    await afterReward(async () => value, action);
+  await afterReward(async () => {
+    throw Error();
+  }, action);
+  assert.equal(count, 0);
+  await afterReward(async () => true, action);
+  assert.equal(count, 1);
+});
+test("Korean calendar and event cutoff", () => {
+  const event = { category: "event", expiresAt: "2026-12-23T06:59:59+09:00" };
+  const end = Date.parse(event.expiresAt);
+  assert.equal(deadline(event, Date.parse("2026-12-22T14:59:59Z")), "D-1");
+  assert.equal(deadline(event, end), "D-0");
+  assert.equal(deadline(event, end + 1), "만료");
+  assert.equal(deadline({ category: "always" }, end + 1), "");
 });

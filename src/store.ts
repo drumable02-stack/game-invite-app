@@ -2,6 +2,7 @@ import "react-native-url-polyfill/auto";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createClient } from "@supabase/supabase-js";
 import { useState, useEffect, createContext, useContext } from "react";
+import { deadline } from "./rules";
 import { games } from "./data/games";
 type Ticket = { id: string; game: string; code: string; reported?: boolean };
 type Own = Ticket & {
@@ -11,6 +12,7 @@ type Own = Ticket & {
   reports: number;
 };
 export type State = {
+  coupons: { id: string; game: string; date: string }[];
   mine: Own[];
   received: Ticket[];
   counts: Record<string, number>;
@@ -24,11 +26,16 @@ const db =
         auth: { storage: AsyncStorage, detectSessionInUrl: false },
       })
     : null;
-const empty: State = { mine: [], received: [], counts: {} };
+const empty: State = { coupons: [], mine: [], received: [], counts: {} };
 let local: Local = {
   ...empty,
   requests: [],
-  counts: Object.fromEntries(games.map((g) => [g.id, 3])),
+  coupons: games
+    .filter((g) => g.category === "hidden")
+    .map((g) => ({ id: g.id, game: g.id, date: new Date().toISOString() })),
+  counts: Object.fromEntries(
+    games.map((g) => [g.id, g.category === "hidden" ? 1 : 3]),
+  ),
 };
 type Args = {
   g?: string;
@@ -81,7 +88,7 @@ async function mock(
     if (action === "delete_invite")
       next.mine = next.mine.filter((t) => t !== own);
   }
-  await AsyncStorage.setItem("demo", JSON.stringify(next));
+  await AsyncStorage.setItem("demo-v2", JSON.stringify(next));
   local = next;
 }
 export function useInventory() {
@@ -91,7 +98,7 @@ export function useInventory() {
     let active = true,
       channel: ReturnType<NonNullable<typeof db>["channel"]> | undefined;
     async function start() {
-      const saved = await AsyncStorage.getItem("demo");
+      const saved = await AsyncStorage.getItem("demo-v2");
       if (saved) local = JSON.parse(saved);
       if (db) {
         if (
@@ -144,7 +151,38 @@ export function useInventory() {
       if (channel) void db?.removeChannel(channel);
     };
   }, []);
+  async function reveal(i: string) {
+    if (mode === "local") {
+      const coupon = local.coupons.find((c) => c.id === i);
+      if (coupon) {
+        local.coupons = local.coupons.filter((c) => c.id !== i);
+        local.counts[coupon.game] = 0;
+        local.received.unshift({
+          id: i,
+          game: coupon.game,
+          code: games.find((g) => g.id === coupon.game)!.placeholder,
+        });
+        await AsyncStorage.setItem("demo-v2", JSON.stringify(local));
+        setState({ ...local });
+      }
+      return [...local.received, ...local.mine].find((t) => t.id === i)!.code;
+    }
+    if (!db || mode !== "online") throw Error();
+    const { data, error } = await db.rpc("reveal_coupon", { i });
+    if (error || !data) throw Error();
+    const inventory = await db.rpc("inventory");
+    if (!inventory.error) setState(inventory.data);
+    return String(data);
+  }
   async function run(action: Action, args: Args) {
+    if (
+      args.g &&
+      deadline(
+        games.find((g) => g.id === args.g)!,
+        Date.now(),
+      ) === "만료"
+    )
+      throw Error();
     if (mode === "loading") throw Error();
     if (mode === "local" || !db) {
       await mock(action, args);
@@ -163,7 +201,7 @@ export function useInventory() {
     if (result.error) throw result.error;
     setState(result.data);
   }
-  return { ...state, mode, run };
+  return { ...state, mode, run, reveal };
 }
 export const Inventory = createContext<ReturnType<typeof useInventory> | null>(
   null,
