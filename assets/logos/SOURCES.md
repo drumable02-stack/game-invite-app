@@ -1,8 +1,12 @@
-# 겜초대모아 — 13종 공식 앱 아이콘 수집 출처
+# 겜초대모아 — 공식 앱 아이콘 수집 출처 (19종 수집 · 1종 미수집)
 
 작성일: 2026-12-15 (KST)
 수집 경로: Apple iTunes Search/Lookup API (공식 앱스토어 메타데이터) → `artworkUrl512`의 1024px PNG 원본 → 256×256 RGBA PNG 변환
 파일 위치: `/workspace/work/game-invite-assets/logos/{id}.png`
+
+> 1~4장은 최초 13종(`tcgpocket` … `luckydefense`) 수집 기록이고,
+> 5~7장은 같은 날 추가된 6종(`pikminbloom`, `mhnow`, `hearthstone`, `hellosweet`, `clashroyale`, `freestyle`)과
+> 미수집 1종(`digimon`) 기록입니다. 현재 `logos/`에는 19개 PNG가 있습니다.
 
 ## 1. 수집 결과 요약
 
@@ -117,7 +121,80 @@
 - 흰 모서리 잔여물(마젠타 배경 QA 시트로 확인): 없음
 - 13개 파일 모두 256×256 RGBA 확인
 
-## 5. 참고 사항
+## 5. 추가 6종 수집 결과 (2026-12-15 추가분)
+
+| # | id | 게임명(요청) | 스토어/사이트 표기 | 식별자 | 개발사 | 버전 | 출처 |
+|---|----|--------------|--------------------|---------|--------|------|------|
+| 14 | `pikminbloom` | 피크민 블룸 | Pikmin Bloom | `com.nianticlabs.pikmin` (trackId 1556357398) | Scopely Explore, Inc. | 159.1 | App Store KR |
+| 15 | `mhnow` | 몬스터 헌터 나우 | Monster Hunter Now | `com.nianticlabs.monsterhunter` (6445906110) | Scopely Explore, Inc. | 133.0 | App Store KR |
+| 16 | `hearthstone` | 하스스톤 | Hearthstone | `com.blizzard.wtcg.hearthstone` (625257520) | Blizzard Entertainment, Inc. | 37.2.258741 | App Store KR |
+| 17 | `hellosweet` | 헬로키티 스윗파티 | 헬로키티 스윗파티 | `jp.cocone.sweetdays` (1230053723) | ENSAPIA Corporation | 1.10.31 | App Store KR |
+| 18 | `clashroyale` | 클래시 로얄 | 클래시 로얄 (Clash Royale) | `com.supercell.scroll` (1053012308) | Supercell Oy | 17.456.261206 | App Store KR |
+| 19 | `freestyle` | 프리스타일: 리부트 | 프리스타일: 리부트 (PC 온라인) | `fs1reboot.joycity.com` | 조이시티 | — | 공식 사이트 파비콘 (ICO 256×256 프레임) |
+
+### 5-1) 공식 URL 및 원본 이미지
+
+- **pikminbloom** — 스토어: https://apps.apple.com/kr/app/id1556357398
+  원본: https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/33/0c/08/330c08f0-8541-08d7-de6d-755f770c4870/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/1024x1024bb.png
+- **mhnow** — 스토어: https://apps.apple.com/kr/app/id6445906110
+  원본: https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/9d/87/de/9d87de77-55e7-231b-045a-333b7dda5d22/AppIcon-0-0-1x_U007emarketing-0-6-0-85-220.png/1024x1024bb.png
+- **hearthstone** — 스토어: https://apps.apple.com/kr/app/id625257520
+  원본: https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/4a/73/b6/4a73b6b4-59f1-0e36-a577-396a9cab3332/AppIcon-1x_U007emarketing-0-8-0-85-220-0.png/1024x1024bb.png
+- **hellosweet** — 스토어: https://apps.apple.com/kr/app/id1230053723
+  원본: https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/93/e0/b1/93e0b11e-8318-287d-7bbb-9cb568050313/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/1024x1024bb.png
+- **clashroyale** — 스토어: https://apps.apple.com/kr/app/id1053012308
+  원본: https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/e2/b1/4f/e2b14f55-785e-df86-e3c1-82ddb37e846c/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/1024x1024bb.png
+  (참고: 클래시 로얄의 번들 ID는 `com.supercell.magic`(클래시 오브 클랜)과 다름)
+- **freestyle** — 공식 사이트: https://fs1reboot.joycity.com/ (`/web/main.do`)
+  파비콘(ICO): https://common-cdn-api.joycityglobal.com/fs1r/web/favicon.ico
+  → ICO 안에 16/24/32/48/64/72/96/128/256 프레임이 들어 있고, **256×256 RGBA 프레임을 그대로 사용** (확대·재합성 없음)
+
+### 5-2) 변환 처리 (동일 규칙)
+
+- 모바일 5종: 1024×1024 RGB 원본 → LANCZOS 256 리사이즈 → RGBA → 기존 13종과 **같은 라운드 알파 마스크**(반지름 56/256) 적용
+- `freestyle`: 원본이 이미 256×256 RGBA라 리사이즈 없이 같은 마스크만 적용(픽셀 변경 없음)
+- 알파 채널 검증: 기존 13종(`tcgpocket.png`)의 알파와 6종 모두 **바이트 단위 동일** 확인
+- 원본 보관: `src/{id}_raw.png`(모바일 5종 1024 원본, `freestyle`은 파비콘 256 프레임)
+- 스크립트: `search_extra.py`(검색) → `fetch_extra.py`(lookup·다운로드) → `normalize_extra.py`(마스크 적용)
+
+## 6. 미수집 1종 — `digimon` (디지몬 슈퍼럼블)
+
+공식 사이트 https://digimonsuperrumble.com/ 를 직접 확인한 결과, 256px 아이콘으로 쓸 수 있는 공식 정사각 자산이 없습니다.
+
+| 확인 항목 | 실제 값 |
+|-----------|---------|
+| `/favicon.ico` | **32×32 1프레임**(노란 사각 + 파란 D). 200 OK, 4,286 bytes |
+| `<link rel="icon">`·apple-touch-icon | 없음 (`/apple-touch-icon.png` 요청 시 HTML 반환) |
+| `og:image` | 메타태그 없음 |
+| `/img/logo.png` | 「DIGIMON SUPER RUMBLE」 가로 로고 **147×58** |
+| `/img/moveintLogo.png` | 개발사 로고 1432×224 (게임 아이콘 아님) |
+| `/Client/List` (클라이언트 다운로드) | 정사각 아이콘 없음(사양표·버튼 이미지만) |
+| 플랫폼 | PC(Windows) 전용, Steam 미출시 → 스팀 clienticon 자산도 없음 |
+
+- 32px 파비콘을 256으로 늘리면 다른 19종(네이티브 256/1024) 사이에서 눈에 띄게 뭉개지고,
+  가로 로고를 잘라 사각으로 합성하는 것은 brief의 「무리한 합성 금지」에 해당해 **만들지 않았습니다.**
+- 참고용 원본: `src/dg_favicon.ico`(32px), `src/dg_favicon_8x.png`(확대 확인용), `src/dg_logo.png`(147×58 타이틀 로고)
+- 대안: (a) 사용자가 공식 정사각 아이콘/런처 아이콘을 제공, (b) 32px 파비콘 확대본을 임시로 허용, (c) 아이콘 없이 두고 앱에서 대체 표시
+
+## 7. 추가 6종 눈으로 확인한 검수 결과 (6/6 통과)
+
+`read_file`로 6개 파일을 직접 열어 확인했고, 64px 축소 시트(`preview_new64.png`, 흰 배경/마젠타 배경)로 작은 크기 가독성과 모서리 잔여물도 확인했습니다.
+
+| id | 확인된 그림 | 판정 |
+|----|-------------|------|
+| pikminbloom | 빨간 피크민 + 흰 꽃, 남색 배경 | 정상 |
+| mhnow | 「NOW」 금색 로고 + 지구본·문양 | 정상 |
+| hearthstone | 나무 판 위 금색 별 + 파란 소용돌이(하스스톤 문장) | 정상 |
+| hellosweet | 산타모자 쓴 포무포무린 + 선물상자(크리스마스 이벤트 아이콘) | 정상(시즌 아이콘) |
+| clashroyale | 파란 왕/빨간 왕 얼굴 + 번개(클래시 로얄 대표 아이콘) | 정상 |
+| freestyle | 남색 배경 + 「FreeStyle」 그래피티 마크 + 농구공(공식 파비콘) | 정상 |
+
+- 깨짐·다른 앱 아이콘 혼입: 없음 / 흰 모서리 잔여물: 없음 / 6개 모두 256×256 RGBA
+- 주의: `hellosweet`은 스토어가 지금 내려주는 **크리스마스 시즌 아이콘**(포무포무린)입니다. 앱 이름은 헬로키티 스윗파티지만
+  현재 공식 아이콘 그림이 포무포무린이라, 헬로키티 그림을 원하면 시즌이 바뀐 뒤 다시 받아야 합니다.
+- `freestyle`은 PC 게임이라 스토어 아이콘이 없어 공식 사이트 파비콘을 썼습니다. 다른 19종과 달리 마크가 작게 보입니다(네이티브 256).
+
+## 8. 참고 사항 (최초 13종 수집 메모)
 
 - `mabinogim`, `cookierunk`, `survivorio`는 스토어가 지금 내려주는 **시즌/이벤트 아이콘**임
   (마비노기 모바일 시즌2, 쿠키런 킹덤 홀리데이, 탕탕특공대 크리스마스). 공식 아이콘이 맞지만
