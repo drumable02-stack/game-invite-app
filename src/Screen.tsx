@@ -58,6 +58,13 @@ const s = StyleSheet.create({
   },
   tile: { width: "20%", alignItems: "center", gap: 5, paddingVertical: 7 },
   logo: { width: 54, height: 54, borderRadius: 15 },
+  disclaimer: {
+    fontSize: 11,
+    color: "#8B95A1",
+    textAlign: "center",
+    marginVertical: 20,
+    lineHeight: 17,
+  },
   small: { height: 34, width: 34, borderRadius: 10 },
 });
 function Button({
@@ -799,6 +806,11 @@ export default function Screen({
               <View key={t.id}>{ticket(t)}</View>
             ))}
           </>
+        )}
+        {receive && (
+          <Text style={s.disclaimer}>
+            본 앱은 각 게임사와 제휴·관련 없는 비공식 사용자 커뮤니티이며, 표시된 게임명·로고·이미지의 권리는 각 권리자에게 있습니다.
+          </Text>
         )}
       </ScrollView>
       {!!toast && (
